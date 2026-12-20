@@ -8,52 +8,110 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Arial Black', Impact, sans-serif; }
     html, body {
       width: 100%;
-      height: 100%;
-      background: radial-gradient(circle at 50% 50%, #5c2e00 0%, #1c0d00 65%, #080400 100%);
+      background: #140900;
       color: #fff;
-      overflow: hidden;
-      display: flex;
-      justify-content: center;
-      align-items: center;
+      overflow-x: hidden;
+      overflow-y: auto;
+      scroll-behavior: smooth;
     }
 
+    /* MANUAL CONNECT SETUP AREA (SA ITAAS, ITATAGO PAG-SCROLL SA GAME) */
+    .setup-area {
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      background: #0d0600;
+      border-bottom: 1px solid #331a00;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .connect-bar { display: flex; gap: 6px; width: 100%; }
+    input {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #442200;
+      background: #1f0e00;
+      color: #fff;
+      font-family: sans-serif;
+      font-size: 12px;
+    }
+    .btn-conn {
+      background: #76c800;
+      color: #000;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    #status, #giftLog {
+      font-size: 11px;
+      color: #ccc;
+      font-family: sans-serif;
+      text-align: center;
+      word-break: break-word;
+    }
+
+    #connToast {
+      display: none;
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #76c800;
+      color: #000;
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-family: 'Arial', sans-serif;
+      font-weight: 900;
+      font-size: 13px;
+      z-index: 50;
+      box-shadow: 0 0 20px rgba(118, 200, 0, 0.7);
+      white-space: nowrap;
+    }
+
+    /* MAIN GAME STAGE (FULL SCREEN KAPAG NAKA-SCROLL PABABA) */
     .stage {
       position: relative;
       width: 100%;
       max-width: 420px;
-      height: 100vh;
-      max-height: 920px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: radial-gradient(circle at 50% 50%, #5c2e00 0%, #1c0d00 65%, #080400 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 12px;
+      padding: 16px 12px;
     }
 
+    /* CENTERED WINS / LOSS HUD (WALA NANG GIFT LEGEND SA GILID) */
     .top-hud {
       width: 100%;
       display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 10px;
-      gap: 8px;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 14px;
     }
 
     .stats-box {
-      background: rgba(15, 8, 2, 0.78);
+      background: rgba(15, 8, 2, 0.82);
       border: 1.5px solid rgba(255, 166, 0, 0.45);
-      border-radius: 12px;
-      padding: 10px 14px;
+      border-radius: 14px;
+      padding: 10px 24px;
       text-align: center;
-      min-width: 135px;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
     }
     .stat-line {
-      font-size: 16px;
+      font-size: 18px;
       color: #ffb84d;
       text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
       letter-spacing: 0.5px;
-      line-height: 1.4;
+      line-height: 1.35;
     }
     .stat-line span {
       color: #ffffff;
@@ -65,28 +123,6 @@
       color: #88ff4d;
       margin-top: 4px;
     }
-
-    .legend-card {
-      background: rgba(12, 8, 4, 0.85);
-      border: 1.5px solid #ff4dff;
-      box-shadow: 0 0 16px rgba(255, 77, 255, 0.35);
-      border-radius: 12px;
-      padding: 8px 12px;
-      font-family: 'Arial', sans-serif;
-      font-size: 12px;
-      font-weight: 800;
-      line-height: 1.55;
-      color: #fff;
-      cursor: pointer;
-    }
-    .leg-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-    }
-    .leg-apple { color: #7dff4d; }
-    .leg-bomb { color: #ff6666; }
 
     .board-wrap {
       position: relative;
@@ -123,50 +159,37 @@
     }
 
     .bottom-title {
-      margin-top: 10px;
-      font-size: 20px;
+      margin-top: 12px;
+      font-size: 22px;
       letter-spacing: 3px;
       color: #ffaa2b;
       text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
       transform: rotate(180deg);
       opacity: 0.9;
     }
-
-    .test-controls {
-      display: flex;
-      gap: 8px;
-      margin-top: 12px;
-    }
-    .t-btn {
-      background: rgba(20, 12, 4, 0.85);
-      color: #fff;
-      border: 1px solid rgba(255, 170, 43, 0.5);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-family: 'Arial', sans-serif;
-      font-size: 11px;
-      font-weight: bold;
-      cursor: pointer;
-    }
   </style>
 </head>
 <body>
 
-  <div class="stage">
+  <div id="connToast">🟢 CONNECTED TO TIKTOK LIVE!</div>
+
+  <div class="setup-area" id="setupArea">
+    <div class="connect-bar">
+      <input type="text" id="apiKeyInput" placeholder="Euler Stream API Key (euler_...)">
+    </div>
+    <div class="connect-bar">
+      <input type="text" id="usernameInput" placeholder="TikTok @username (Mag-LIVE muna)">
+      <button class="btn-conn" onclick="connectLive()">Connect</button>
+    </div>
+    <div id="status">Ilagay ang API Key at TikTok @username</div>
+    <div id="giftLog">Waiting for gifts (Apples & Bombs)...</div>
+  </div>
+
+  <div class="stage" id="gameStage">
     <div class="top-hud">
       <div class="stats-box">
-        <div class="stat-line">WINS: <span id="winsCount">0</span></div>
-        <div class="stat-line">LOSS: <span id="lossCount">0</span></div>
-        <div class="progress-tag" id="fillTag">FILL: 8%</div>
-      </div>
-
-      <div class="legend-card" id="legendCard" onclick="toggleLegend()">
-        <div class="leg-row">🌹 <span class="leg-apple">5 Apples</span></div>
-        <div class="leg-row">🎵 <span class="leg-bomb">5 BOMBS</span></div>
-        <div class="leg-row">🫰 <span class="leg-apple">20 Apples</span></div>
-        <div class="leg-row">🌺 <span class="leg-bomb">50 BOMBS</span></div>
-        <div class="leg-row">🍩 <span class="leg-bomb">150 BOMBS</span></div>
-        <div class="leg-row">🐳 <span class="leg-apple">1000 Apples</span></div>
+        <div class="stat-line">WINS: <span id="winsCount">0</span> &nbsp;|&nbsp; LOSS: <span id="lossCount">0</span></div>
+        <div class="progress-tag" id="fillTag">FILL: 8% (24/324)</div>
       </div>
     </div>
 
@@ -176,20 +199,9 @@
     </div>
 
     <div class="bottom-title">Ultra Snake</div>
-
-    <div class="test-controls">
-      <button class="t-btn" onclick="queueApples(5)">+5 Apples</button>
-      <button class="t-btn" onclick="queueBombs(5)">+5 Bombs</button>
-      <button class="t-btn" onclick="initRound()">Reset</button>
-    </div>
   </div>
 
   <script>
-    function toggleLegend() {
-      const card = document.getElementById('legendCard');
-      card.style.opacity = card.style.opacity === '0.08' ? '1' : '0.08';
-    }
-
     // ================= SOUND EFFECTS =================
     let audioCtx = null;
     function unlockAudio() {
@@ -200,6 +212,7 @@
       if (audioCtx.state === 'suspended') audioCtx.resume();
     }
     window.addEventListener('pointerdown', unlockAudio);
+    window.addEventListener('touchstart', unlockAudio);
     window.addEventListener('click', unlockAudio);
 
     function playAppleSound() {
@@ -252,6 +265,150 @@
         osc.start(base + idx * 0.09);
         osc.stop(base + idx * 0.09 + 0.3);
       });
+    }
+
+    // ================= MANUAL TIKTOK LIVE CONNECT =================
+    window.onload = () => {
+      const savedKey = localStorage.getItem('eulerApiKey');
+      const savedUser = localStorage.getItem('tiktokUser');
+      if (savedKey) document.getElementById('apiKeyInput').value = savedKey;
+      if (savedUser) document.getElementById('usernameInput').value = savedUser;
+    };
+
+    let ws = null;
+    const seenMsgIds = new Set();
+    const comboTracker = new Map();
+
+    function connectLive() {
+      unlockAudio();
+      const apiKey = document.getElementById('apiKeyInput').value.trim();
+      const user = document.getElementById('usernameInput').value.replace('@', '').trim();
+      const statusEl = document.getElementById('status');
+
+      if (!apiKey || !user) {
+        statusEl.style.color = '#ff4d4d';
+        statusEl.innerText = 'Ilagay pareho ang Euler API Key at TikTok @username!';
+        return;
+      }
+
+      localStorage.setItem('eulerApiKey', apiKey);
+      localStorage.setItem('tiktokUser', user);
+
+      statusEl.style.color = '#aaa';
+      statusEl.innerText = `Connecting to @${user}...`;
+      if (ws) { try { ws.close(); } catch (e) {} }
+
+      const parts = [
+        'wss://', 'ws.', 'eulerstream.', 'com/?uniqueId=',
+        encodeURIComponent(user),
+        '&apiKey=',
+        encodeURIComponent(apiKey)
+      ];
+      ws = new WebSocket(parts.join(''));
+
+      ws.onopen = () => {
+        statusEl.style.color = '#76c800';
+        statusEl.innerText = `🟢 Connected: @${user}`;
+
+        const toast = document.getElementById('connToast');
+        toast.innerText = `🟢 CONNECTED: @${user}`;
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 3000);
+
+        setTimeout(() => {
+          document.getElementById('gameStage').scrollIntoView({ behavior: 'smooth' });
+        }, 400);
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const packet = JSON.parse(event.data);
+          const messages = packet.messages || (Array.isArray(packet) ? packet : [packet]);
+
+          messages.forEach(item => {
+            const msg = item.data || item;
+            const rawType = (item.type || item.rawType || msg.type || '').toLowerCase();
+
+            const details = msg.giftDetails || msg.extendedGiftInfo || {};
+            const rawName = details.giftName || msg.giftName || details.name || '';
+            const diamonds = Number(details.diamondCount || msg.diamondCount || 0);
+            const giftId = Number(msg.giftId || details.id || 0);
+            const repeatCount = Math.max(1, Number(msg.repeatCount || msg.comboCount || 1));
+            const repeatEnd = Boolean(msg.repeatEnd);
+            const groupId = String(msg.groupId || msg.comboId || '');
+            const senderId = String(msg.user?.userId || msg.userId || msg.user?.uniqueId || '');
+            const msgId = String(msg.common?.msgId || msg.msgId || item.id || '');
+
+            const isGift = rawType.includes('gift') || rawName !== '' || giftId > 0;
+            if (!isGift) return;
+
+            if (msgId) {
+              const dedupKey = `${msgId}_${repeatCount}`;
+              if (seenMsgIds.has(dedupKey)) return;
+              seenMsgIds.add(dedupKey);
+              if (seenMsgIds.size > 1000) seenMsgIds.clear();
+            }
+
+            const gName = rawName.toLowerCase().trim();
+            let addedCount = repeatCount;
+
+            if (groupId && groupId !== '0') {
+              const comboKey = `${senderId}_${groupId}_${giftId || gName}`;
+              const prevCount = comboTracker.get(comboKey) || 0;
+              if (repeatCount > prevCount) {
+                addedCount = repeatCount - prevCount;
+                comboTracker.set(comboKey, repeatCount);
+              } else if (repeatEnd) {
+                comboTracker.delete(comboKey);
+                return;
+              } else {
+                return;
+              }
+              if (repeatEnd) comboTracker.delete(comboKey);
+              if (comboTracker.size > 500) comboTracker.clear();
+            }
+
+            document.getElementById('giftLog').innerText = `Last Gift: "${rawName}" (${diamonds}c) x${repeatCount}`;
+
+            // 1. Rose (1c) -> +5 Apples
+            if ((gName === 'rose' || giftId === 5655) && (diamonds === 1 || diamonds === 0)) {
+              queueApples(5 * addedCount);
+            }
+            // 2. TikTok (1c) -> 5 Bombs
+            else if ((gName === 'tiktok' || giftId === 5269) && (diamonds === 1 || diamonds === 0)) {
+              queueBombs(5 * addedCount);
+            }
+            // 3. Finger Heart / Heart Me (5c) -> +20 Apples
+            else if (gName.includes('finger') || gName.includes('heart') || diamonds === 5) {
+              queueApples(20 * addedCount);
+            }
+            // 4. Rosa (10c) -> 50 Bombs
+            else if (gName === 'rosa' || gName.includes('rosa') || diamonds === 10) {
+              queueBombs(50 * addedCount);
+            }
+            // 5. Doughnut (30c) -> 150 Bombs
+            else if (gName.includes('doughnut') || gName.includes('donut') || diamonds === 30) {
+              queueBombs(150 * addedCount);
+            }
+            // 6. Whale / Galaxy / Universe (100c+) -> +1000 Apples
+            else if (diamonds >= 100 || gName.includes('whale') || gName.includes('galaxy') || gName.includes('universe')) {
+              queueApples(1000 * addedCount);
+            }
+          });
+        } catch (e) {}
+      };
+
+      ws.onclose = (e) => {
+        if (e.code !== 1000) {
+          statusEl.style.color = '#ff4d4d';
+          statusEl.innerText = `❌ Closed (Code ${e.code}): ${e.reason || 'I-check kung naka-LIVE ang @username'}`;
+        }
+      };
+
+      ws.onerror = () => {
+        statusEl.style.color = '#ff4d4d';
+        statusEl.innerText = '❌ Connection Error: I-check ang internet o API Key.';
+      };
     }
 
     // ================= ULTRA SNAKE ENGINE (18x18 WINDING LOOP) =================
@@ -309,7 +466,7 @@
       isRoundEnding = false;
       document.getElementById('roundBanner').style.display = 'none';
       updateFillTag();
-      queueApples(2);
+      queueApples(1);
     }
 
     function updateFillTag() {
@@ -367,11 +524,12 @@
       bombQueue -= spawnBombsNow;
     }
 
+    // Slow free apple every 7 seconds para tuloy-tuloy ang galaw kahit AFK
     setInterval(() => {
-      if (!isRoundEnding && apples.length < 2 && appleQueue === 0) {
+      if (!isRoundEnding && apples.length < 1 && appleQueue === 0) {
         queueApples(1);
       }
-    }, 5000);
+    }, 7000);
 
     function finishRound(didWin) {
       if (isRoundEnding) return;
