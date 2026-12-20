@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ultra Snake</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Arial Black', Impact, sans-serif; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 50%, #5c2e00 0%, #1c0d00 65%, #080400 100%);
+      color: #fff;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      height: 100vh;
+      max-height: 920px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .top-hud {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .stats-box {
+      background: rgba(15, 8, 2, 0.78);
+      border: 1.5px solid rgba(255, 166, 0, 0.45);
+      border-radius: 12px;
+      padding: 10px 14px;
+      text-align: center;
+      min-width: 135px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    }
+    .stat-line {
+      font-size: 16px;
+      color: #ffb84d;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+    }
+    .stat-line span {
+      color: #ffffff;
+    }
+    .progress-tag {
+      font-family: 'Arial', sans-serif;
+      font-size: 11px;
+      font-weight: bold;
+      color: #88ff4d;
+      margin-top: 4px;
+    }
+
+    .legend-card {
+      background: rgba(12, 8, 4, 0.85);
+      border: 1.5px solid #ff4dff;
+      box-shadow: 0 0 16px rgba(255, 77, 255, 0.35);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-family: 'Arial', sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.55;
+      color: #fff;
+      cursor: pointer;
+    }
+    .leg-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .leg-apple { color: #7dff4d; }
+    .leg-bomb { color: #ff6666; }
+
+    .board-wrap {
+      position: relative;
+      width: 372px;
+      height: 372px;
+      background: #ffffff;
+      border: 5px solid #0a0a0a;
+      border-radius: 8px;
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.85), 0 0 25px rgba(255, 140, 0, 0.25);
+      overflow: hidden;
+    }
+
+    #snakeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #roundBanner {
+      display: none;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(10, 10, 14, 0.94);
+      border: 3px solid #76c800;
+      padding: 14px 26px;
+      border-radius: 14px;
+      font-size: 24px;
+      text-align: center;
+      z-index: 20;
+      white-space: nowrap;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.9);
+    }
+
+    .bottom-title {
+      margin-top: 10px;
+      font-size: 20px;
+      letter-spacing: 3px;
+      color: #ffaa2b;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      transform: rotate(180deg);
+      opacity: 0.9;
+    }
+
+    .test-controls {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .t-btn {
+      background: rgba(20, 12, 4, 0.85);
+      color: #fff;
+      border: 1px solid rgba(255, 170, 43, 0.5);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-family: 'Arial', sans-serif;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="stage">
+    <div class="top-hud">
+      <div class="stats-box">
+        <div class="stat-line">WINS: <span id="winsCount">0</span></div>
+        <div class="stat-line">LOSS: <span id="lossCount">0</span></div>
+        <div class="progress-tag" id="fillTag">FILL: 8%</div>
+      </div>
+
+      <div class="legend-card" id="legendCard" onclick="toggleLegend()">
+        <div class="leg-row">🌹 <span class="leg-apple">5 Apples</span></div>
+        <div class="leg-row">🎵 <span class="leg-bomb">5 BOMBS</span></div>
+        <div class="leg-row">🫰 <span class="leg-apple">20 Apples</span></div>
+        <div class="leg-row">🌺 <span class="leg-bomb">50 BOMBS</span></div>
+        <div class="leg-row">🍩 <span class="leg-bomb">150 BOMBS</span></div>
+        <div class="leg-row">🐳 <span class="leg-apple">1000 Apples</span></div>
+      </div>
+    </div>
+
+    <div class="board-wrap">
+      <div id="roundBanner"></div>
+      <canvas id="snakeCanvas" width="360" height="360"></canvas>
+    </div>
+
+    <div class="bottom-title">Ultra Snake</div>
+
+    <div class="test-controls">
+      <button class="t-btn" onclick="queueApples(5)">+5 Apples</button>
+      <button class="t-btn" onclick="queueBombs(5)">+5 Bombs</button>
+      <button class="t-btn" onclick="initRound()">Reset</button>
+    </div>
+  </div>
+
+  <script>
+    function toggleLegend() {
+      const card = document.getElementById('legendCard');
+      card.style.opacity = card.style.opacity === '0.08' ? '1' : '0.08';
+    }
+
+    // ================= SOUND EFFECTS =================
+    let audioCtx = null;
+    function unlockAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    window.addEventListener('pointerdown', unlockAudio);
+    window.addEventListener('click', unlockAudio);
+
+    function playAppleSound() {
+      unlockAudio();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(480, now);
+      osc.frequency.exponentialRampToValueAtTime(920, now + 0.06);
+      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.075);
+    }
+
+    function playBombSound() {
+      unlockAudio();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + 0.24);
+      gain.gain.setValueAtTime(0.45, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.26);
+    }
+
+    function playWinSound() {
+      unlockAudio();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const base = audioCtx.currentTime;
+      [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, base + idx * 0.09);
+        gain.gain.setValueAtTime(0.35, base + idx * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.001, base + idx * 0.09 + 0.28);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(base + idx * 0.09);
+        osc.stop(base + idx * 0.09 + 0.3);
+      });
+    }
+
+    // ================= ULTRA SNAKE ENGINE (18x18 WINDING LOOP) =================
+    const canvas = document.getElementById('snakeCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const grid = 20;
+    const cols = 18;
+    const rows = 18;
+
+    function buildWindingLoop() {
+      let path = [];
+      for (let r = rows - 1; r >= 0; r--) {
+        path.push({ x: 0, y: r });
+      }
+      for (let r = 0; r < rows; r++) {
+        if (r % 2 === 0) {
+          for (let c = 1; c < cols; c++) path.push({ x: c, y: r });
+        } else {
+          for (let c = cols - 1; c >= 1; c--) path.push({ x: c, y: r });
+        }
+      }
+      return path;
+    }
+
+    const loopPath = buildWindingLoop();
+    const targetWinLength = loopPath.length;
+
+    let wins = 0;
+    let losses = 0;
+    let isRoundEnding = false;
+
+    let pathIndex = 24;
+    let snake = [];
+    let prevSnake = [];
+    let wasGrowing = false;
+    let apples = [];
+    let bombs = [];
+    let explosions = [];
+    let appleQueue = 0;
+    let bombQueue = 0;
+
+    function initRound() {
+      pathIndex = 24;
+      snake = [];
+      for (let i = 24; i >= 1; i--) {
+        snake.push(loopPath[i]);
+      }
+      prevSnake = snake.map(p => ({ ...p }));
+      wasGrowing = false;
+      apples = [];
+      bombs = [];
+      explosions = [];
+      appleQueue = 0;
+      bombQueue = 0;
+      isRoundEnding = false;
+      document.getElementById('roundBanner').style.display = 'none';
+      updateFillTag();
+      queueApples(2);
+    }
+
+    function updateFillTag() {
+      const pct = Math.min(100, Math.round((snake.length / targetWinLength) * 100));
+      document.getElementById('fillTag').innerText = `FILL: ${pct}% (${snake.length}/${targetWinLength})`;
+    }
+
+    function queueApples(count) {
+      appleQueue += count;
+      if (!isRoundEnding) spawnQueuedItems();
+    }
+
+    function queueBombs(count) {
+      bombQueue += count;
+      if (!isRoundEnding) spawnQueuedItems();
+    }
+
+    function getEmptyTiles() {
+      let empty = [];
+      for (let x = 0; x < cols; x++) {
+        for (let y = 0; y < rows; y++) {
+          const onSnake = snake.some(s => s.x === x && s.y === y);
+          const onApple = apples.some(a => a.x === x && a.y === y);
+          const onBomb = bombs.some(b => b.x === x && b.y === y);
+          if (!onSnake && !onApple && !onBomb) empty.push({ x, y });
+        }
+      }
+      for (let i = empty.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [empty[i], empty[j]] = [empty[j], empty[i]];
+      }
+      return empty;
+    }
+
+    function spawnQueuedItems() {
+      if (isRoundEnding) return;
+      let empty = getEmptyTiles();
+
+      const appleSlots = Math.max(0, 35 - apples.length);
+      const spawnApplesNow = Math.min(appleQueue, appleSlots, empty.length);
+      const now = performance.now();
+
+      for (let i = 0; i < spawnApplesNow; i++) {
+        const tile = empty.pop();
+        apples.push({ x: tile.x, y: tile.y, spawnedAt: now });
+      }
+      appleQueue -= spawnApplesNow;
+
+      const bombSlots = Math.max(0, 25 - bombs.length);
+      const spawnBombsNow = Math.min(bombQueue, bombSlots, empty.length);
+      for (let i = 0; i < spawnBombsNow; i++) {
+        const tile = empty.pop();
+        bombs.push({ x: tile.x, y: tile.y, spawnedAt: now });
+      }
+      bombQueue -= spawnBombsNow;
+    }
+
+    setInterval(() => {
+      if (!isRoundEnding && apples.length < 2 && appleQueue === 0) {
+        queueApples(1);
+      }
+    }, 5000);
+
+    function finishRound(didWin) {
+      if (isRoundEnding) return;
+      isRoundEnding = true;
+      const banner = document.getElementById('roundBanner');
+
+      if (didWin) {
+        wins++;
+        document.getElementById('winsCount').innerText = wins;
+        banner.innerHTML = '<span style="color:#76c800;">SNAKE WINS! 🎉</span>';
+        banner.style.borderColor = '#76c800';
+        playWinSound();
+      } else {
+        losses++;
+        document.getElementById('lossCount').innerText = losses;
+        banner.innerHTML = '<span style="color:#ff4d4d;">BOMBED! LOSS 💥</span>';
+        banner.style.borderColor = '#ff4d4d';
+        playBombSound();
+      }
+
+      banner.style.display = 'block';
+      setTimeout(initRound, 2200);
+    }
+
+    function stepLogic() {
+      if (isRoundEnding) return;
+
+      prevSnake = snake.map(p => ({ ...p }));
+      pathIndex = (pathIndex + 1) % loopPath.length;
+      const newHead = loopPath[pathIndex];
+      snake.unshift(newHead);
+
+      const aIdx = apples.findIndex(a => a.x === newHead.x && a.y === newHead.y);
+      if (aIdx !== -1) {
+        apples.splice(aIdx, 1);
+        wasGrowing = true;
+        playAppleSound();
+      } else {
+        snake.pop();
+        wasGrowing = false;
+      }
+
+      const bIdx = bombs.findIndex(b => b.x === newHead.x && b.y === newHead.y);
+      if (bIdx !== -1) {
+        const hitBomb = bombs[bIdx];
+        bombs.splice(bIdx, 1);
+        explosions.push({
+          x: hitBomb.x * grid + grid / 2,
+          y: hitBomb.y * grid + grid / 2,
+          startedAt: performance.now()
+        });
+        playBombSound();
+
+        const shrinkBy = 3;
+        for (let k = 0; k < shrinkBy; k++) {
+          if (snake.length > 2) snake.pop();
+        }
+        if (snake.length <= 2) {
+          updateFillTag();
+          finishRound(false);
+          return;
+        }
+      }
+
+      if (appleQueue > 0 || bombQueue > 0) {
+        spawnQueuedItems();
+      }
+
+      updateFillTag();
+
+      if (snake.length >= targetWinLength) {
+        finishRound(true);
+      }
+    }
+
+    function drawApple(cx, cy, scale) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + 7.5 * scale, 5.5 * scale, 2.2 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#e61919';
+      ctx.beginPath();
+      ctx.arc(cx - 2.3 * scale, cy + 0.8 * scale, 4.8 * scale, 0, Math.PI * 2);
+      ctx.arc(cx + 2.3 * scale, cy + 0.8 * scale, 4.8 * scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#5c3317';
+      ctx.lineWidth = 1.8 * scale;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 3.5 * scale);
+      ctx.lineTo(cx + 1.5 * scale, cy - 6.8 * scale);
+      ctx.stroke();
+
+      ctx.fillStyle = '#4cb800';
+      ctx.beginPath();
+      ctx.ellipse(cx + 3.2 * scale, cy - 5.2 * scale, 3 * scale, 1.5 * scale, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.beginPath();
+      ctx.ellipse(cx - 3.4 * scale, cy - 1.2 * scale, 1.2 * scale, 2.1 * scale, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawBomb(cx, cy, scale, now) {
+      ctx.fillStyle = '#141418';
+      ctx.beginPath();
+      ctx.arc(cx, cy + 1.2 * scale, 6.5 * scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#33333d';
+      ctx.fillRect(cx - 2 * scale, cy - 6.2 * scale, 4 * scale, 2.2 * scale);
+
+      const flicker = Math.sin(now / 55) > 0 ? '#ffaa00' : '#ff2a00';
+      ctx.fillStyle = flicker;
+      ctx.beginPath();
+      ctx.arc(cx + 2.5 * scale, cy - 7.8 * scale, 2.4 * scale, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.beginPath();
+      ctx.arc(cx - 2.3 * scale, cy - 1.2 * scale, 1.6 * scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function render(alpha) {
+      const now = performance.now();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.045)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < cols; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * grid, 0);
+        ctx.lineTo(i * grid, canvas.height);
+        ctx.stroke();
+      }
+      for (let j = 1; j < rows; j++) {
+        ctx.beginPath();
+        ctx.moveTo(0, j * grid);
+        ctx.lineTo(canvas.width, j * grid);
+        ctx.stroke();
+      }
+
+      for (let i = 0; i < apples.length; i++) {
+        const a = apples[i];
+        const pulse = 1 + Math.sin(now / 220 + i) * 0.08;
+        drawApple(a.x * grid + grid / 2, a.y * grid + grid / 2, pulse);
+      }
+
+      for (let i = 0; i < bombs.length; i++) {
+        const b = bombs[i];
+        const pulse = 1 + Math.sin(now / 150 + i) * 0.1;
+        drawBomb(b.x * grid + grid / 2, b.y * grid + grid / 2, pulse, now);
+      }
+
+      const t = isRoundEnding ? 1 : alpha;
+      const headCurr = snake[0];
+      const headPrev = prevSnake[0] || headCurr;
+      const smoothHead = {
+        x: (headPrev.x + (headCurr.x - headPrev.x) * t) * grid + grid / 2,
+        y: (headPrev.y + (headCurr.y - headPrev.y) * t) * grid + grid / 2
+      };
+
+      let pts = [smoothHead];
+      for (let i = 1; i < snake.length; i++) {
+        pts.push({
+          x: snake[i].x * grid + grid / 2,
+          y: snake[i].y * grid + grid / 2
+        });
+      }
+
+      if (!wasGrowing && !isRoundEnding && prevSnake.length > 0) {
+        const oldTail = prevSnake[prevSnake.length - 1];
+        const currTail = snake[snake.length - 1];
+        if (oldTail && currTail && (oldTail.x !== currTail.x || oldTail.y !== currTail.y)) {
+          pts.push({
+            x: (oldTail.x + (currTail.x - oldTail.x) * t) * grid + grid / 2,
+            y: (oldTail.y + (currTail.y - oldTail.y) * t) * grid + grid / 2
+          });
+        }
+      }
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.lineWidth = grid - 1;
+      ctx.strokeStyle = '#0d1400';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.lineWidth = grid - 4.5;
+      ctx.strokeStyle = '#76c800';
+      ctx.stroke();
+
+      const neck = snake[1] || headCurr;
+      const dirX = Math.sign(headCurr.x - neck.x);
+      const dirY = Math.sign(headCurr.y - neck.y);
+
+      ctx.fillStyle = '#0a0a0c';
+      ctx.beginPath();
+      ctx.arc(smoothHead.x, smoothHead.y, grid * 0.56, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(smoothHead.x - 6, smoothHead.y - 5);
+      ctx.lineTo(smoothHead.x - 8, smoothHead.y - 12);
+      ctx.lineTo(smoothHead.x - 2, smoothHead.y - 7);
+      ctx.moveTo(smoothHead.x + 6, smoothHead.y - 5);
+      ctx.lineTo(smoothHead.x + 8, smoothHead.y - 12);
+      ctx.lineTo(smoothHead.x + 2, smoothHead.y - 7);
+      ctx.fill();
+
+      const eyeOffsetX = dirX * 2;
+      const eyeOffsetY = dirY * 2;
+      ctx.fillStyle = '#ffe600';
+      ctx.beginPath();
+      ctx.ellipse(smoothHead.x - 3.6 + eyeOffsetX, smoothHead.y - 0.5 + eyeOffsetY, 2.0, 2.7, 0, 0, Math.PI * 2);
+      ctx.ellipse(smoothHead.x + 3.6 + eyeOffsetX, smoothHead.y - 0.5 + eyeOffsetY, 2.0, 2.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (let i = explosions.length - 1; i >= 0; i--) {
+        const ex = explosions[i];
+        const age = now - ex.startedAt;
+        if (age > 350) {
+          explosions.splice(i, 1);
+          continue;
+        }
+        const prog = age / 350;
+        ctx.strokeStyle = `rgba(255, 90, 0, ${(1 - prog).toFixed(2)})`;
+        ctx.lineWidth = 4 * (1 - prog);
+        ctx.beginPath();
+        ctx.arc(ex.x, ex.y, 8 + prog * 26, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    initRound();
+
+    const stepDuration = 55;
+    let lastStepTime = performance.now();
+
+    function loop(now) {
+      const elapsed = now - lastStepTime;
+      if (elapsed >= stepDuration) {
+        stepLogic();
+        lastStepTime = now - (elapsed % stepDuration);
+      }
+      const alpha = Math.min(1, (now - lastStepTime) / stepDuration);
+      render(alpha);
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
