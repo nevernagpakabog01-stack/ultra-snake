@@ -15,7 +15,6 @@
       scroll-behavior: smooth;
     }
 
-    /* MANUAL CONNECT SETUP AREA (SA ITAAS, ITATAGO PAG-SCROLL SA GAME) */
     .setup-area {
       width: 100%;
       max-width: 420px;
@@ -74,7 +73,6 @@
       white-space: nowrap;
     }
 
-    /* MAIN GAME STAGE (FULL SCREEN KAPAG NAKA-SCROLL PABABA) */
     .stage {
       position: relative;
       width: 100%;
@@ -89,7 +87,6 @@
       padding: 16px 12px;
     }
 
-    /* CENTERED WINS / LOSS HUD (WALA NANG GIFT LEGEND SA GILID) */
     .top-hud {
       width: 100%;
       display: flex;
@@ -126,8 +123,8 @@
 
     .board-wrap {
       position: relative;
-      width: 372px;
-      height: 372px;
+      width: 370px;
+      height: 370px;
       background: #ffffff;
       border: 5px solid #0a0a0a;
       border-radius: 8px;
@@ -189,7 +186,7 @@
     <div class="top-hud">
       <div class="stats-box">
         <div class="stat-line">WINS: <span id="winsCount">0</span> &nbsp;|&nbsp; LOSS: <span id="lossCount">0</span></div>
-        <div class="progress-tag" id="fillTag">FILL: 8% (24/324)</div>
+        <div class="progress-tag" id="fillTag">FILL: 8% (20/256)</div>
       </div>
     </div>
 
@@ -370,27 +367,21 @@
 
             document.getElementById('giftLog').innerText = `Last Gift: "${rawName}" (${diamonds}c) x${repeatCount}`;
 
-            // 1. Rose (1c) -> +5 Apples
             if ((gName === 'rose' || giftId === 5655) && (diamonds === 1 || diamonds === 0)) {
               queueApples(5 * addedCount);
             }
-            // 2. TikTok (1c) -> 5 Bombs
             else if ((gName === 'tiktok' || giftId === 5269) && (diamonds === 1 || diamonds === 0)) {
               queueBombs(5 * addedCount);
             }
-            // 3. Finger Heart / Heart Me (5c) -> +20 Apples
             else if (gName.includes('finger') || gName.includes('heart') || diamonds === 5) {
               queueApples(20 * addedCount);
             }
-            // 4. Rosa (10c) -> 50 Bombs
             else if (gName === 'rosa' || gName.includes('rosa') || diamonds === 10) {
               queueBombs(50 * addedCount);
             }
-            // 5. Doughnut (30c) -> 150 Bombs
             else if (gName.includes('doughnut') || gName.includes('donut') || diamonds === 30) {
               queueBombs(150 * addedCount);
             }
-            // 6. Whale / Galaxy / Universe (100c+) -> +1000 Apples
             else if (diamonds >= 100 || gName.includes('whale') || gName.includes('galaxy') || gName.includes('universe')) {
               queueApples(1000 * addedCount);
             }
@@ -411,36 +402,131 @@
       };
     }
 
-    // ================= ULTRA SNAKE ENGINE (18x18 WINDING LOOP) =================
+    // ================= FOLDING MAZE / SPIRAL LOOP (16x16 EXACT MATCH TO PHOTO) =================
     const canvas = document.getElementById('snakeCanvas');
     const ctx = canvas.getContext('2d', { alpha: false });
-    const grid = 20;
-    const cols = 18;
-    const rows = 18;
+    const cols = 16;
+    const rows = 16;
+    const grid = canvas.width / cols; // 22.5px
 
-    function buildWindingLoop() {
-      let path = [];
-      for (let r = rows - 1; r >= 0; r--) {
-        path.push({ x: 0, y: r });
-      }
-      for (let r = 0; r < rows; r++) {
-        if (r % 2 === 0) {
-          for (let c = 1; c < cols; c++) path.push({ x: c, y: r });
+    // Generates a multi-region folding spiral & switchback Hamiltonian cycle
+    function buildFoldingMazeLoop() {
+      const mW = cols / 2; // 8
+      const mH = rows / 2; // 8
+
+      // Build a folding tree on the 8x8 meta-grid (0 = Right, 1 = Down, 2 = Left, 3 = Up)
+      const visited = Array.from({ length: mH }, () => Array(mW).fill(false));
+      const edges = Array.from({ length: mH }, () => Array.from({ length: mW }, () => [false, false, false, false]));
+
+      // Custom directional priority to create long vertical folds on left, top spiral, and deep nested spiral on right
+      const dirs = [
+        { dx: 0, dy: -1, dir: 3, opp: 1 }, // Up
+        { dx: 1, dy: 0, dir: 0, opp: 2 },  // Right
+        { dx: 0, dy: 1, dir: 1, opp: 3 },  // Down
+        { dx: -1, dy: 0, dir: 2, opp: 0 }  // Left
+      ];
+
+      function carve(mx, my, preferredDir) {
+        visited[my][mx] = true;
+        // Order neighbors to form long parallel switchback folds like the reference screenshot
+        let order = [...dirs];
+        if (mx < 3) {
+          // Left side: prefer vertical folds (Up/Down first)
+          order = [dirs[0], dirs[2], dirs[1], dirs[3]];
+        } else if (my < 3) {
+          // Top side: prefer horizontal spiral (Right/Left first)
+          order = [dirs[1], dirs[3], dirs[2], dirs[0]];
         } else {
-          for (let c = cols - 1; c >= 1; c--) path.push({ x: c, y: r });
+          // Right side: prefer deep vertical & spiral folds
+          order = [dirs[2], dirs[0], dirs[1], dirs[3]];
+        }
+
+        // Keep going straight when possible for clean parallel channels
+        if (preferredDir !== null) {
+          order.sort((a, b) => (a.dir === preferredDir ? -1 : b.dir === preferredDir ? 1 : 0));
+        }
+
+        for (const d of order) {
+          const nx = mx + d.dx;
+          const ny = my + d.dy;
+          if (nx >= 0 && nx < mW && ny >= 0 && ny < mH && !visited[ny][nx]) {
+            edges[my][mx][d.dir] = true;
+            edges[ny][nx][d.opp] = true;
+            carve(nx, ny, d.dir);
+          }
         }
       }
+
+      carve(0, mH - 1, 3);
+
+      // Trace the wall-following Hamiltonian cycle around the spanning tree on the 16x16 grid
+      // Start at bottom-left corner (x=0, y=15) heading Up (dir=3)
+      let x = 0;
+      let y = rows - 1;
+      let heading = 3; // 0:R, 1:D, 2:L, 3:U
+      const path = [];
+      const totalCells = cols * rows;
+
+      function isBlocked(cx, cy, dir) {
+        const mx = Math.floor(cx / 2);
+        const my = Math.floor(cy / 2);
+        const sx = cx % 2;
+        const sy = cy % 2;
+
+        if (dir === 0) { // Moving Right
+          if (sx === 1) return cx + 1 >= cols || !edges[my][mx][0];
+          // Crossing internal vertical boundary inside 2x2 block: blocked if horizontal tree edge goes Up/Down across it
+          return (sy === 0 && edges[my][mx][3]) || (sy === 1 && edges[my][mx][1]);
+        }
+        if (dir === 2) { // Moving Left
+          if (sx === 0) return cx - 1 < 0 || !edges[my][mx][2];
+          return (sy === 0 && edges[my][mx][3]) || (sy === 1 && edges[my][mx][1]);
+        }
+        if (dir === 1) { // Moving Down
+          if (sy === 1) return cy + 1 >= rows || !edges[my][mx][1];
+          return (sx === 0 && edges[my][mx][2]) || (sx === 1 && edges[my][mx][0]);
+        }
+        if (dir === 3) { // Moving Up
+          if (sy === 0) return cy - 1 < 0 || !edges[my][mx][3];
+          return (sx === 0 && edges[my][mx][2]) || (sx === 1 && edges[my][mx][0]);
+        }
+        return true;
+      }
+
+      const stepDelta = [
+        { dx: 1, dy: 0 },  // 0: R
+        { dx: 0, dy: 1 },  // 1: D
+        { dx: -1, dy: 0 }, // 2: L
+        { dx: 0, dy: -1 }  // 3: U
+      ];
+
+      for (let i = 0; i < totalCells; i++) {
+        path.push({ x, y });
+        // Left-hand wall follower: try Left, Straight, Right, Back
+        const leftDir = (heading + 3) % 4;
+        const rightDir = (heading + 1) % 4;
+        const backDir = (heading + 2) % 4;
+
+        if (!isBlocked(x, y, leftDir)) heading = leftDir;
+        else if (!isBlocked(x, y, heading)) heading = heading;
+        else if (!isBlocked(x, y, rightDir)) heading = rightDir;
+        else heading = backDir;
+
+        x += stepDelta[heading].dx;
+        y += stepDelta[heading].dy;
+      }
+
       return path;
     }
 
-    const loopPath = buildWindingLoop();
+    const loopPath = buildFoldingMazeLoop();
     const targetWinLength = loopPath.length;
 
     let wins = 0;
     let losses = 0;
     let isRoundEnding = false;
 
-    let pathIndex = 24;
+    let pathIndex = 20;
     let snake = [];
     let prevSnake = [];
     let wasGrowing = false;
@@ -451,9 +537,9 @@
     let bombQueue = 0;
 
     function initRound() {
-      pathIndex = 24;
+      pathIndex = 20;
       snake = [];
-      for (let i = 24; i >= 1; i--) {
+      for (let i = 20; i >= 1; i--) {
         snake.push(loopPath[i]);
       }
       prevSnake = snake.map(p => ({ ...p }));
@@ -608,51 +694,51 @@
     function drawApple(cx, cy, scale) {
       ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
       ctx.beginPath();
-      ctx.ellipse(cx, cy + 7.5 * scale, 5.5 * scale, 2.2 * scale, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy + 8 * scale, 6 * scale, 2.4 * scale, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#e61919';
       ctx.beginPath();
-      ctx.arc(cx - 2.3 * scale, cy + 0.8 * scale, 4.8 * scale, 0, Math.PI * 2);
-      ctx.arc(cx + 2.3 * scale, cy + 0.8 * scale, 4.8 * scale, 0, Math.PI * 2);
+      ctx.arc(cx - 2.5 * scale, cy + 0.8 * scale, 5.2 * scale, 0, Math.PI * 2);
+      ctx.arc(cx + 2.5 * scale, cy + 0.8 * scale, 5.2 * scale, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.strokeStyle = '#5c3317';
-      ctx.lineWidth = 1.8 * scale;
+      ctx.lineWidth = 1.9 * scale;
       ctx.beginPath();
-      ctx.moveTo(cx, cy - 3.5 * scale);
-      ctx.lineTo(cx + 1.5 * scale, cy - 6.8 * scale);
+      ctx.moveTo(cx, cy - 3.8 * scale);
+      ctx.lineTo(cx + 1.6 * scale, cy - 7.4 * scale);
       ctx.stroke();
 
       ctx.fillStyle = '#4cb800';
       ctx.beginPath();
-      ctx.ellipse(cx + 3.2 * scale, cy - 5.2 * scale, 3 * scale, 1.5 * scale, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(cx + 3.4 * scale, cy - 5.6 * scale, 3.2 * scale, 1.6 * scale, -0.4, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
       ctx.beginPath();
-      ctx.ellipse(cx - 3.4 * scale, cy - 1.2 * scale, 1.2 * scale, 2.1 * scale, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(cx - 3.6 * scale, cy - 1.3 * scale, 1.3 * scale, 2.2 * scale, -0.35, 0, Math.PI * 2);
       ctx.fill();
     }
 
     function drawBomb(cx, cy, scale, now) {
       ctx.fillStyle = '#141418';
       ctx.beginPath();
-      ctx.arc(cx, cy + 1.2 * scale, 6.5 * scale, 0, Math.PI * 2);
+      ctx.arc(cx, cy + 1.3 * scale, 7.2 * scale, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = '#33333d';
-      ctx.fillRect(cx - 2 * scale, cy - 6.2 * scale, 4 * scale, 2.2 * scale);
+      ctx.fillRect(cx - 2.2 * scale, cy - 6.8 * scale, 4.4 * scale, 2.4 * scale);
 
       const flicker = Math.sin(now / 55) > 0 ? '#ffaa00' : '#ff2a00';
       ctx.fillStyle = flicker;
       ctx.beginPath();
-      ctx.arc(cx + 2.5 * scale, cy - 7.8 * scale, 2.4 * scale, 0, Math.PI * 2);
+      ctx.arc(cx + 2.8 * scale, cy - 8.5 * scale, 2.6 * scale, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
       ctx.beginPath();
-      ctx.arc(cx - 2.3 * scale, cy - 1.2 * scale, 1.6 * scale, 0, Math.PI * 2);
+      ctx.arc(cx - 2.5 * scale, cy - 1.3 * scale, 1.7 * scale, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -738,24 +824,24 @@
 
       ctx.fillStyle = '#0a0a0c';
       ctx.beginPath();
-      ctx.arc(smoothHead.x, smoothHead.y, grid * 0.56, 0, Math.PI * 2);
+      ctx.arc(smoothHead.x, smoothHead.y, grid * 0.54, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.beginPath();
-      ctx.moveTo(smoothHead.x - 6, smoothHead.y - 5);
-      ctx.lineTo(smoothHead.x - 8, smoothHead.y - 12);
-      ctx.lineTo(smoothHead.x - 2, smoothHead.y - 7);
-      ctx.moveTo(smoothHead.x + 6, smoothHead.y - 5);
-      ctx.lineTo(smoothHead.x + 8, smoothHead.y - 12);
-      ctx.lineTo(smoothHead.x + 2, smoothHead.y - 7);
+      ctx.moveTo(smoothHead.x - 6.5, smoothHead.y - 5.5);
+      ctx.lineTo(smoothHead.x - 8.5, smoothHead.y - 13);
+      ctx.lineTo(smoothHead.x - 2.2, smoothHead.y - 7.5);
+      ctx.moveTo(smoothHead.x + 6.5, smoothHead.y - 5.5);
+      ctx.lineTo(smoothHead.x + 8.5, smoothHead.y - 13);
+      ctx.lineTo(smoothHead.x + 2.2, smoothHead.y - 7.5);
       ctx.fill();
 
-      const eyeOffsetX = dirX * 2;
-      const eyeOffsetY = dirY * 2;
+      const eyeOffsetX = dirX * 2.2;
+      const eyeOffsetY = dirY * 2.2;
       ctx.fillStyle = '#ffe600';
       ctx.beginPath();
-      ctx.ellipse(smoothHead.x - 3.6 + eyeOffsetX, smoothHead.y - 0.5 + eyeOffsetY, 2.0, 2.7, 0, 0, Math.PI * 2);
-      ctx.ellipse(smoothHead.x + 3.6 + eyeOffsetX, smoothHead.y - 0.5 + eyeOffsetY, 2.0, 2.7, 0, 0, Math.PI * 2);
+      ctx.ellipse(smoothHead.x - 3.8 + eyeOffsetX, smoothHead.y - 0.5 + eyeOffsetY, 2.1, 2.9, 0, 0, Math.PI * 2);
+      ctx.ellipse(smoothHead.x + 3.8 + eyeOffsetX, smoothHead.y - 0.5 + eyeOffsetY, 2.1, 2.9, 0, 0, Math.PI * 2);
       ctx.fill();
 
       for (let i = explosions.length - 1; i >= 0; i--) {
@@ -776,7 +862,7 @@
 
     initRound();
 
-    const stepDuration = 55;
+    const stepDuration = 58;
     let lastStepTime = performance.now();
 
     function loop(now) {
